@@ -43,14 +43,14 @@ export function compose({ world, view }: Project, width: number, height: number,
   output.height = backdrop.height = height
   const ctx = output.getContext('2d')!
   if (!transparent) sky(backdrop.getContext('2d')!, world)
-  return (turn = 0) => {
+  return (turn = 0, camera = view) => {
     if (!painter) throw new Error('Graphics context lost. Please retry.')
     if (layer.width !== width) layer.width = width
     if (layer.height !== height) layer.height = height
     painter.render(world, {
-      ...view,
-      yaw: view.yaw + turn * Math.PI * 2,
-      zoom: view.zoom * framing(width, height),
+      ...camera,
+      yaw: camera.yaw + turn * Math.PI * 2,
+      zoom: camera.zoom * framing(width, height),
     })
     if (transparent) ctx.clearRect(0, 0, width, height)
     else ctx.drawImage(backdrop, 0, 0)

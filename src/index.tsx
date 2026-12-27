@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Focus,
   FolderOpen,
+  LayoutGrid,
   Maximize,
   Minimize,
   Minus,
@@ -27,7 +28,9 @@ import '@fontsource-variable/inter/index.css'
 import './style.css'
 import Stage from './Stage'
 import { Inspector, Modal, ZoomField } from './Controls'
-import { ExportDialog, Library } from './Files'
+import { Library, Collection } from './Files'
+import { ExportDialog } from './ExportDialog'
+import './studio.css'
 import { clamp, home, initial, labels, randomWorld, type World, type View, type Project } from './world'
 import { readDraft, readGallery, saveDraft, writeGallery } from './storage'
 import { compose } from './engine/render'
@@ -45,10 +48,11 @@ const shortcuts = [
   ['Save world', '⌘ / Ctrl S'],
   ['Export', '⌘ / Ctrl E'],
   ['Open library', 'L'],
+  ['World presets', 'P'],
   ['Rename', 'N'],
   ['Shortcuts', '?'],
 ]
-type Dialog = 'help' | 'export' | 'library' | 'name' | null
+type Dialog = 'presets' | 'help' | 'export' | 'library' | 'name' | null
 function App() {
   const [project, set] = useState(startup.project)
   const { world, view } = project
@@ -115,6 +119,11 @@ function App() {
     try {
       const current = readGallery()
       const thumbnail = compose(project, 360, 216)().toDataURL('image/webp', 0.87)
+      if (current.some((s) => JSON.stringify(s.project) === JSON.stringify(project))) {
+        mark(project)
+        notify('Already in My worlds')
+        return
+      }
       const saved = Date.now()
       writeGallery([{ id: String(saved), saved, project, thumbnail }, ...current])
       mark(project)
@@ -136,7 +145,7 @@ function App() {
       group.current = ''
     }
     function flush() {
-      if (live.current === startup.project && location.hash) return
+      if (live.current === startup.project && (location.hash || !future.current.length)) return
       if (location.hash.startsWith('#world='))
         history.replaceState(null, '', location.pathname + location.search)
       try {
@@ -204,6 +213,7 @@ function App() {
       } else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) play(!playing)
       else if (k === 'r') randomize()
       else if (k === 'l') open('library')
+      else if (k === 'p') open('presets')
       else if (k === '?') open('help')
       else if (k === 'n') open('name')
       else if (k === '0') move(home)
@@ -242,6 +252,15 @@ function App() {
             >
               <FolderOpen />
               <span>My worlds</span>
+            </button>
+            <button
+              className="library-link presets-button"
+              aria-label="Presets"
+              title="Presets (P)"
+              onClick={() => open('presets')}
+            >
+              <LayoutGrid />
+              <span>Presets</span>
             </button>
             <div className="spacer" />
             <button
@@ -432,7 +451,24 @@ function App() {
           save={save}
         />
       )}
-      {dialog === 'export' && <ExportDialog project={project} close={() => show(null)} />}
+      {dialog === 'presets' && (
+        <Collection
+          close={() => show(null)}
+          load={(p) => {
+            edit(p)
+            show(null)
+          }}
+        />
+      )}
+      {dialog === 'export' && (
+        <ExportDialog
+          project={project}
+          close={(p) => {
+            edit(p)
+            show(null)
+          }}
+        />
+      )}
       {(toast || fault) && (
         <div className="toast glass" role="status">
           {toast || 'Autosave unavailable. Export a project file to keep your edits.'}

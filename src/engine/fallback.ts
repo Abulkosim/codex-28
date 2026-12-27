@@ -190,6 +190,8 @@ function project(width: number, height: number, w: World, view: View) {
   const uv = new Float32Array(width * height)
   const light = new Uint8ClampedArray(pixels.length)
   const scale = Math.min(width, height) * view.zoom * 0.5
+  const originX = width * (0.5 + (view.x ?? 0)),
+    originY = height * (0.5 + (view.y ?? 0))
   const tilt = w.tilt * rad,
     angle = (w.lightAngle - w.tilt) * rad
   const ct = Math.cos(tilt),
@@ -216,9 +218,9 @@ function project(width: number, height: number, w: World, view: View) {
     return state / 4294967296
   }
   for (let j = 0; j < height; j++) {
-    const dy = (height * 0.5 - j - 0.5) / scale
+    const dy = (originY - j - 0.5) / scale
     for (let i = 0; i < width; i++) {
-      const dx = (i + 0.5 - width * 0.5) / scale
+      const dx = (i + 0.5 - originX) / scale
       const x = ct * dx + st * dy,
         y = ct * dy - st * dx
       const r2 = x * x + y * y
@@ -325,8 +327,8 @@ function project(width: number, height: number, w: World, view: View) {
     [0.82, 1.08, 0.044],
   ]
   for (const [mx, my, size] of moons.slice(0, w.moons)) {
-    const cx = width / 2 + scale * mx,
-      cy = height / 2 - scale * my,
+    const cx = originX + scale * mx,
+      cy = originY - scale * my,
       radius = scale * size
     for (let j = Math.max(0, Math.floor(cy - radius - 1)); j < Math.min(height, cy + radius + 1); j++) {
       for (
@@ -379,6 +381,8 @@ export function createFallback(canvas: HTMLCanvasElement) {
     const nextScene = [
       width,
       height,
+      view.x,
+      view.y,
       view.pitch,
       view.zoom,
       w.kind,

@@ -1,11 +1,13 @@
-export const fragmentShader = /* glsl */ `#version 300 es
+export const surfaceShader = /* glsl */ `
 precision highp float;
 uniform sampler2D weather, bands, craters;
 uniform vec2 resolution, seed, tilt, eye, turn;
 uniform vec3 sun, dark, middle, pale, ringColor;
 uniform float radius, scale, detail, turbulence, air, intensity, density;
 uniform int kind, moons;
-out vec4 fragColor;
+#ifdef BAKING
+float elevation, roughness;
+#endif
 
 const float tau = 6.2831853;
 float saturate(float x) { return clamp(x, 0., 1.); }
@@ -51,7 +53,16 @@ vec3 gas(vec2 uv) {
   float storm = noise(v * 2.);
   float shape = .54 + 1.04 * wide + medium * (.34 + .6 * detail) + storm * (.4 * detail);
   shape += (1.28 * detail) * (.35 * streak + .16 * high);
+#ifdef BAKING
+  // Taper longitudinal variation into small polar caps where all meridians meet.
+  float cap = smoothstep(.238,.25,abs(uv.y));
+  shape = mix(shape, .54 + .85 * coarse(vec2(.37,(uv.y+seed.y*.12)*2.8)), cap);
+  elevation = saturate(.19 + .58 * shape + (streak + storm) * .065 * (1.-cap));
+  roughness = saturate(.84 + .11 * (elevation-.5) + .08 * storm * (1.-cap));
+  return palette(shape) * (1. + (streak + high + storm) * (.04 + .305 * detail) * (1.-cap));
+#else
   return palette(shape) * (1. + (streak + high + storm) * (.04 + .305 * detail));
+#endif
 }
 
 // Blend three planar projections. This avoids stretching the relief at the
@@ -85,18 +96,29 @@ vec3 terrain(vec3 q, vec3 n, out vec3 emission, out vec3 bump) {
   vec3 c;
   float relief = height * .72 + grit * .23;
   float gleam = saturate(dot(n,normalize(sun+vec3(0.,0.,1.))));
+#ifdef BAKING
+  gleam = 0.;
+#endif
   emission = vec3(0.);
   if (kind == 1) {
     vec3 r = q * .55 + seed.xxy + rock.gba * .0015;
     float dents = dot(w,vec3(impact(r.yz),impact(r.zx),impact(r.xy)));
     relief = .42 * relief + dents * 1.95;
     c = palette(h + .4 * dents);
+#ifdef BAKING
+    elevation = saturate(.52 + .77 * relief + .12 * land);
+    roughness = saturate(.76 + .28 * grit + .1 * dents);
+#endif
   } else if (kind == 2) {
     float fault = abs(base.g + .074 * grit + .22 * fine.g);
     float crack = exp(-fault * 82.);
     c = palette(.57 + .97 * land + .39 * grit - .43 * crack + .22 * height + .42 * drift.r);
     c += vec3(.82,.97,1.) * pow(gleam, 29.) * (.15 + grit * .13);
     relief -= .19 * crack;
+#ifdef BAKING
+    elevation = saturate(.47 + .83 * relief + .27 * land);
+    roughness = saturate(.36 + .23 * grit + .32 * crack - .39 * land);
+#endif
   } else if (kind == 3) {
     float beach = smoothstep(.131,.16,land);
     float shoals = smoothstep(-.12,.17,land);
@@ -112,6 +134,10 @@ vec3 terrain(vec3 q, vec3 n, out vec3 emission, out vec3 bump) {
     float cloud = smoothstep(-.03,.34,weatherFront + .13*grit);
     c = mix(c, vec3(.95,.97,1.), cloud);
     relief *= beach * (1.-cloud);
+#ifdef BAKING
+    elevation = saturate(.5 + beach * (.055 + (land - .16) * .52 + .14 * grit) + .04 * pole);
+    roughness = mix(mix(mix(.135, .74 + .27 * grit, beach), .46, pole), .91, cloud);
+#endif
   } else {
     float fault = abs(base.g + .09 * grit + .24 * fine.g);
     float magma = exp(-fault * 46.) * smoothstep(-.27,.03,drift.r);
@@ -121,10 +147,20 @@ vec3 terrain(vec3 q, vec3 n, out vec3 emission, out vec3 bump) {
     emission = mix(middle * 1.03, pale, smoothstep(.18,.96,heat)) * min(heat * 1.7,1.23);
     c = dark * (1.24 + grit) + vec3(.12,.11,.13) * saturate(.25 + height + grit);
     relief -= heat * .17;
+#ifdef BAKING
+    elevation = saturate(.48 + .96 * relief - .11 * heat);
+    roughness = mix(.82 + .22 * grit, .24, saturate(heat * 1.8));
+#endif
   }
   bump = slopeNormal(relief) * (.6 + detail * 2.2) * clamp(scale/330.,.45,2.5);
   return c;
 }
+`
+
+export const fragmentShader = /* glsl */ `#version 300 es
+${surfaceShader}
+uniform vec2 shift;
+out vec4 fragColor;
 
 vec3 ringAt(float r, float blur) {
   float width = radius - 1.083;
@@ -138,7 +174,7 @@ vec4 over(vec4 front, vec4 back) {
 
 void main() {
   float px = 1. / scale;
-  vec2 screen = (gl_FragCoord.xy - .5 * resolution) * px;
+  vec2 screen = (gl_FragCoord.xy - .5 * resolution - shift) * px;
   vec2 xy = mat2(tilt.x,-tilt.y,tilt.y,tilt.x) * screen;
   vec3 axis = vec3(0.,eye.x, eye.y);
   float dist = length(xy);

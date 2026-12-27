@@ -1,3 +1,4 @@
+import { validShot, type Shot } from './shot.ts'
 export const kinds = ['gas', 'rocky', 'ice', 'ocean', 'lava'] as const
 export type Kind = (typeof kinds)[number]
 export const labels: Record<Kind, string> = {
@@ -29,8 +30,8 @@ export type World = {
   tint: string
   speed: number
 }
-export type View = { yaw: number; pitch: number; zoom: number }
-export type Project = { world: World; view: View }
+export type View = { yaw: number; pitch: number; zoom: number; x?: number; y?: number }
+export type Project = { world: World; view: View; shot?: Shot }
 export const presets: Record<Kind, Colors[]> = {
   gas: [
     ['#682d22', '#dc8054', '#ffe2b8'],
@@ -207,7 +208,8 @@ export function parseProject(data: unknown): Project {
     zoom > 3
   )
     fail()
-  return { world, view: { yaw, pitch, zoom } }
+  const shot = (data as Project).shot
+  return { world, view: { yaw, pitch, zoom }, ...(shot !== undefined ? { shot: validShot(shot) } : {}) }
 }
 export function encodeProject(project: Project) {
   return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(project))))

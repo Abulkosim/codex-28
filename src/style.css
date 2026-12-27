@@ -743,45 +743,6 @@ select option {
 .shortcuts kbd {
   font-size: 13px;
 }
-.color-editor {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.color-editor label {
-  position: relative;
-  display: grid;
-  color: white;
-  place-items: center;
-  flex: 1 0 46%;
-  border-radius: 9px;
-  text-shadow: 0 1px 5px black;
-}
-.color-editor input[type='color'] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.color-editor label:focus-within {
-  outline: 2px solid var(--text);
-}
-.palette-choices {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  margin-bottom: 22px;
-}
-.palette-choices button {
-  aspect-ratio: 1.45;
-  border: 1px solid var(--border);
-}
-.palette-choices svg {
-  color: white;
-  filter: drop-shadow(0 1px 2px #111);
-}
 .segments {
   display: flex;
   gap: 3px;
@@ -804,20 +765,6 @@ select option {
   background: var(--field-hover);
   color: var(--text);
   box-shadow: 0 1px 4px #0001;
-}
-.preview {
-  margin: 16px 0;
-  display: flex;
-  justify-content: center;
-}
-.preview canvas {
-  display: block;
-  max-width: 100%;
-  max-height: min(25vh, 208px);
-  border-radius: 10px;
-}
-.preview.checkers canvas {
-  background: repeating-conic-gradient(#787878 0% 25%, #888 0% 50%) 50% / 16px 16px;
 }
 .export-options .row {
   margin-top: 11px;

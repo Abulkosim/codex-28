@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
-import { Check, Dice5, Earth, Orbit, Pencil, RefreshCw, Shuffle, Sun, X } from 'lucide-react'
-import { kinds, labels, presets, rollPalette, clamp, isHex, type World, type Colors } from './world'
+import ColorEditor from './ColorEditor'
+import { useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
+import { Dice5, Earth, Orbit, Pencil, RefreshCw, Shuffle, Sun, X } from 'lucide-react'
+import { kinds, labels, presets, rollPalette, clamp, type World, type Colors } from './world'
 
 export function Modal({
   title,
@@ -14,7 +15,7 @@ export function Modal({
   wide?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
     return () => el.close()
@@ -141,85 +142,6 @@ function Seed({ world, change }: { world: World; change: Change }) {
 }
 
 type ColorTarget = { label: string; value: string; update: (color: string, group?: string) => void }
-function ColorEditor({ target, done }: { target: ColorTarget; done: () => void }) {
-  const [value, set] = useState(target.value)
-  const [hex, edit] = useState(value)
-  function update(color: string) {
-    edit(color)
-    if (isHex(color)) {
-      set(color)
-      target.update(color, target.label)
-    }
-  }
-  return (
-    <Modal title={target.label} close={done}>
-      <div className="color-editor">
-        <label style={{ backgroundColor: value }}>
-          Pick a color
-          <input
-            type="color"
-            aria-label="Pick a color"
-            value={value}
-            onChange={(e) => update(e.target.value)}
-          />
-        </label>
-        <input
-          className="text"
-          aria-label="Hex code"
-          type="text"
-          maxLength={7}
-          value={hex}
-          spellCheck={false}
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => update(e.target.value)}
-          onBlur={() => edit(value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && isHex(hex)) done()
-          }}
-        />
-      </div>
-      <div className="palette-choices">
-        {[
-          '#fff3d9',
-          '#d1b595',
-          '#e89760',
-          '#d14728',
-          '#862f3b',
-          '#451e1a',
-          '#f3becb',
-          '#b07698',
-          '#8f80be',
-          '#5689bf',
-          '#367f8c',
-          '#235061',
-          '#a4dac1',
-          '#739b74',
-          '#48643c',
-          '#fbfbff',
-          '#888b98',
-          '#1a1a22',
-        ].map((color) => (
-          <button
-            key={color}
-            style={{ backgroundColor: color }}
-            aria-label={color}
-            onClick={() => update(color)}
-          >
-            {color === value && <Check />}
-          </button>
-        ))}
-      </div>
-      <div className="row">
-        <button className="secondary" onClick={() => update(target.value)}>
-          Restore
-        </button>
-        <button className="primary" onClick={done}>
-          Done
-        </button>
-      </div>
-    </Modal>
-  )
-}
 const icons = import.meta.glob<string>('./assets/types/*.webp', { eager: true, import: 'default' })
 const tabs = ['Surface', 'Orbit', 'Scene'] as const
 export function Inspector({

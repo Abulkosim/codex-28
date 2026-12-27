@@ -94,6 +94,7 @@ export function createPlanet(canvas: HTMLCanvasElement) {
     const { width, height } = canvas
     gl.viewport(0, 0, width, height)
     gl.uniform2f(u('resolution'), width, height)
+    gl.uniform2f(u('shift'), (view.x ?? 0) * width, -(view.y ?? 0) * height)
     gl.uniform1f(u('scale'), Math.min(width, height) * view.zoom * 0.5)
     gl.uniform2f(u('seed'), (w.seed * 0.61803399) % 1, (w.seed * 0.75487767) % 1)
     gl.uniform1i(u('kind'), kinds.indexOf(w.kind))
